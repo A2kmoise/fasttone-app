@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { LandingPage } from './pages/LandingPage';
-import { DemoPage } from './pages/DemoPage';
+import { LandingPage } from './pages/landing';
+import { DemoPage } from './pages/demo';
 
 function App() {
   return (
