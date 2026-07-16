@@ -1,14 +1,12 @@
-
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { LandingPage } from './pages/landing';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { DemoPage } from './pages/demo';
 
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/demo" element={<DemoPage />} />
+        <Route path="/" element={<DemoPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );
