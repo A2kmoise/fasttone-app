@@ -5,11 +5,11 @@ import { Play, Apple } from 'lucide-react';
 
 export const Hero: React.FC = () => {
   return (
-    <section className="container mt-8 md:mt-24 text-center">
-      <h1 className="display-xl mb-6 max-w-4xl mx-auto">
-        Discover the true potential of your <span className="text-primary">voice</span>.
+    <section className="container mt-12 md:mt-32 text-center relative z-10">
+      <h1 className="display-xl mb-8 max-w-5xl mx-auto font-extrabold tracking-tight" style={{ fontSize: 'clamp(48px, 8vw, 84px)', lineHeight: '1.1' }}>
+        Discover the true potential of your <span className="silk-text">voice</span>.
       </h1>
-      <p className="body-md text-secondary mb-10 max-w-2xl mx-auto">
+      <p className="body-md text-secondary mb-12 max-w-2xl mx-auto text-lg md:text-xl">
         VOICEART uses studio-grade AI to analyze your vocal range, timbre, and stability in real-time. Know exactly where your voice sits and how to improve it.
       </p>
       
