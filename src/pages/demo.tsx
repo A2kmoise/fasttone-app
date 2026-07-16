@@ -156,7 +156,7 @@ export const DemoPage: React.FC = () => {
         <header className="w-full max-w-5xl flex justify-between items-center mb-12 sm:mb-20 z-10 relative">
           <div className="text-2xl font-black tracking-widest uppercase text-slate-900 dark:text-white flex items-center gap-2">
             <Waves className="w-8 h-8 text-[#FF007F]" />
-            VOICE<span className="text-[#FF007F]">ART</span>
+            Fast<span className="text-[#FF007F]">Tone</span>
           </div>
           <button 
             onClick={toggleTheme}
