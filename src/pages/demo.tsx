@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sun, Moon, Waves, Mic, ChevronDown, ChevronUp, Play } from 'lucide-react';
+import { usePitchDetection } from '../hooks/usePitchDetection';
 
 const Confetti = () => {
   return (
@@ -31,18 +32,17 @@ const Confetti = () => {
 
 export const DemoPage: React.FC = () => {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [status, setStatus] = useState<'IDLE' | 'RECORDING' | 'FINISHED'>('IDLE');
-  const [frequency, setFrequency] = useState<number>(0);
-  const [category, setCategory] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
 
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const animationRef = useRef<number | null>(null);
-  const timeoutRef = useRef<number | null>(null);
-
-  const [audioData, setAudioData] = useState<Uint8Array>(new Uint8Array(20));
+  // Maintainable logic using the custom hook with a 30 second limit
+  const { 
+    status, 
+    liveHz, 
+    finalCategory, 
+    audioData, 
+    startAnalysis, 
+    reset 
+  } = usePitchDetection(30000);
 
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
@@ -71,73 +71,16 @@ export const DemoPage: React.FC = () => {
     playNote(523.25, now + 0.3, 1.5); // C5
   };
 
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      audioContextRef.current = audioContext;
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 64;
-      analyserRef.current = analyser;
-      const source = audioContext.createMediaStreamSource(stream);
-      source.connect(analyser);
-
-      setStatus('RECORDING');
+  useEffect(() => {
+    if (status === 'FINISHED') {
+      playTadaSound();
+    } else if (status === 'RECORDING') {
       setShowDetails(false);
-      
-      const updateData = () => {
-        if (!analyserRef.current) return;
-        const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
-        analyserRef.current.getByteFrequencyData(dataArray);
-        setAudioData(new Uint8Array(dataArray.slice(0, 20)));
-        
-        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        setFrequency(Math.floor(80 + avg * 2));
-        
-        animationRef.current = requestAnimationFrame(updateData);
-      };
-      
-      updateData();
-
-      // Stop after 30 seconds
-      timeoutRef.current = window.setTimeout(() => stopRecording(), 30000);
-
-    } catch (err) {
-      console.error("Mic access denied or error:", err);
-      // Fallback if no mic
-      setStatus('RECORDING');
-      setShowDetails(false);
-      let ticks = 0;
-      const fallbackInterval = setInterval(() => {
-        setFrequency(Math.floor(100 + Math.random() * 150));
-        setAudioData(new Uint8Array(Array.from({length: 20}, () => Math.random() * 200)));
-        ticks++;
-        if (ticks >= 300) { // 30 seconds (100ms * 300)
-          clearInterval(fallbackInterval);
-          stopRecording();
-        }
-      }, 100);
-      timeoutRef.current = window.setTimeout(() => {
-        clearInterval(fallbackInterval);
-      }, 30000);
     }
-  };
+  }, [status]);
 
-  const stopRecording = () => {
-    if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
-    if (audioContextRef.current) audioContextRef.current.close();
-    
-    setStatus('FINISHED');
-    setFrequency(110);
-    setCategory(Math.random() > 0.5 ? 'BARITONE' : 'ALTO');
-    playTadaSound();
-  };
-
-  const reset = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setStatus('IDLE');
+  const handleReset = () => {
+    reset();
     setShowDetails(false);
   };
 
@@ -180,7 +123,7 @@ export const DemoPage: React.FC = () => {
                   <Mic className="w-8 h-8" />
                 </div>
                 <button 
-                  onClick={startRecording}
+                  onClick={() => startAnalysis()}
                   className="w-16 h-16 rounded-full flex items-center justify-center bg-[#FF007F] text-white hover:bg-[#e60073] shadow-[0_0_20px_rgba(255,0,127,0.4)] hover:shadow-[0_0_30px_rgba(255,0,127,0.6)] transition-all hover:scale-105"
                 >
                   <Play className="w-8 h-8 ml-1 fill-current" />
@@ -213,10 +156,10 @@ export const DemoPage: React.FC = () => {
                <div className="flex flex-col items-center justify-center animate-in fade-in zoom-in slide-in-from-bottom-8 duration-700">
                  <div className="text-[10px] tracking-[0.4em] font-bold uppercase mb-4 text-slate-400 dark:text-zinc-500">Classification</div>
                  <div className="text-6xl sm:text-7xl font-black uppercase text-transparent bg-clip-text bg-gradient-to-r from-[#FF007F] to-purple-500 tracking-widest drop-shadow-[0_0_30px_rgba(255,0,127,0.3)] hover:scale-105 transition-transform duration-500 cursor-default">
-                   {category}
+                   {finalCategory}
                  </div>
                  <button 
-                   onClick={reset}
+                   onClick={handleReset}
                    className="mt-12 text-xs font-bold tracking-widest uppercase border-b border-slate-300 dark:border-zinc-700 text-slate-500 hover:text-[#FF007F] hover:border-[#FF007F] transition-colors pb-1"
                  >
                    Analyze Again
@@ -249,7 +192,7 @@ export const DemoPage: React.FC = () => {
                   </div>
                   {status === 'RECORDING' && (
                     <div className="flex flex-col items-center">
-                      <div className="text-[#FF007F] font-mono text-3xl font-light tracking-tighter">{frequency} <span className="text-sm">Hz</span></div>
+                      <div className="text-[#FF007F] font-mono text-3xl font-light tracking-tighter">{liveHz} <span className="text-sm">Hz</span></div>
                       <div className="text-[10px] tracking-[0.2em] font-bold uppercase text-slate-400 dark:text-zinc-500 mt-1">Live Frequency</div>
                     </div>
                   )}
