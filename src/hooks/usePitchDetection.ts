@@ -20,7 +20,7 @@ export const usePitchDetection = (durationMs: number = 30000) => {
     if (averageHz >= 130 && averageHz < 174) return 'TENOR';
     if (averageHz >= 174 && averageHz < 261) return 'ALTO';
     if (averageHz >= 261 && averageHz <= 1046) return 'SOPRANO';
-    return 'TENOR/ALTO MIX';f
+    return 'TENOR/ALTO MIX';
      // Fallback for edge ranges
   };
 
